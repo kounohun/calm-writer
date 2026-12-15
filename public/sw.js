@@ -1,20 +1,24 @@
 const CACHE_NAME = 'calm-writer-v1';
 const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/apple-touch-icon.png',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-512-maskable.png',
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-512-maskable.png',
 ];
+
+function resolveScopedUrl(relativePath) {
+  return new URL(relativePath, self.registration.scope).toString();
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map(resolveScopedUrl)))
       .then(() => self.skipWaiting())
   );
 });
@@ -46,16 +50,17 @@ self.addEventListener('fetch', (event) => {
 
   // Navigation requests: network first with offline cache fallback
   if (request.mode === 'navigate') {
+    const indexUrl = resolveScopedUrl('./index.html');
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(indexUrl, copy));
           }
           return response;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() => caches.match(indexUrl))
     );
     return;
   }

@@ -9,11 +9,17 @@ function registerServiceWorker(): void {
     return;
   }
 
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+  const register = () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
       // Service Worker registration is best-effort for offline PWA support
     });
-  });
+  };
+
+  if (document.readyState === 'complete') {
+    register();
+  } else {
+    window.addEventListener('load', register, { once: true });
+  }
 }
 
 async function bootstrap(): Promise<void> {

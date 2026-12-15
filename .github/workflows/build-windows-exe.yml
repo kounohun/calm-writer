@@ -1,0 +1,97 @@
+name: Build Windows EXE (Tauri 2.0)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck and test
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build Tauri Windows app
+        run: npx tauri build
+
+      - name: Collect Windows executables
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
+
+          $nsis = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*-setup.exe" -ErrorAction SilentlyContinue
+          if (-not $nsis) {
+            throw "NSIS installer (*-setup.exe) was not found."
+          }
+          foreach ($file in $nsis) {
+            Copy-Item $file.FullName -Destination "release-artifacts/$($file.Name)" -Force
+          }
+
+          $portable = "src-tauri/target/release/calm-writer.exe"
+          if (-not (Test-Path $portable)) {
+            throw "Standalone executable ($portable) was not found."
+          }
+          Copy-Item $portable -Destination "release-artifacts/calm-writer.exe" -Force
+
+          Get-ChildItem release-artifacts | Format-Table Name, Length
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: calm-writer-windows-exe
+          path: release-artifacts/*.exe
+          if-no-files-found: error
+
+      - name: Publish executables to GitHub Release v0.1.0
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v0.1.0"
+          $exists = $true
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            $exists = $false
+          }
+
+          if (-not $exists) {
+            gh release create $tag `
+              --title "여백 (Calm Writer) v0.1.0" `
+              --notes "눈이 편안한 개인용 글쓰기 에디터 여백(Calm Writer) Windows 실행 파일입니다.`n`n- **설치 버전**: *-setup.exe (NSIS Installer)`n- **포터블 버전**: calm-writer.exe (별도 설치 없이 바로 실행)" `
+              --target main
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to create GitHub Release $tag"
+            }
+          }
+
+          $files = Get-ChildItem -Path "release-artifacts" -Filter "*.exe" | ForEach-Object { $_.FullName }
+          gh release upload $tag @files --clobber
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to upload release assets to $tag"
+          }
