@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko" data-theme="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>여백 — Calm Writer</title>
+    <meta
+      name="description"
+      content="눈이 편안한 개인용 글쓰기 에디터. 자동저장, 시간대별 테마 전환, 오프라인 지원."
+    />
+    <meta name="theme-color" content="#F5F3EE" id="meta-theme-color" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="여백" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link
+      rel="preconnect"
+      href="https://cdn.jsdelivr.net"
+      crossorigin="anonymous"
+    />
+    <link
+      rel="stylesheet"
+      as="style"
+      crossorigin="anonymous"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+    <script>
+      // Prevent flash of wrong theme/font-size before module hydration
+      (function () {
+        try {
+          var raw = localStorage.getItem('calm-writer:settings:v1');
+          var settings = raw ? JSON.parse(raw) : {};
+          var mode = settings.themeMode || 'auto';
+          var dayStart =
+            typeof settings.dayStartHour === 'number'
+              ? settings.dayStartHour
+              : 7;
+          var nightStart =
+            typeof settings.nightStartHour === 'number'
+              ? settings.nightStartHour
+              : 19;
+          var resolved = 'day';
+          if (mode === 'day' || mode === 'night') {
+            resolved = mode;
+          } else {
+            var h = new Date().getHours();
+            var isDay =
+              dayStart < nightStart
+                ? h >= dayStart && h < nightStart
+                : h >= dayStart || h < nightStart;
+            resolved = isDay ? 'day' : 'night';
+          }
+          document.documentElement.setAttribute('data-theme', resolved);
+          var meta = document.getElementById('meta-theme-color');
+          if (meta) {
+            meta.setAttribute(
+              'content',
+              resolved === 'night' ? '#1E1F22' : '#F5F3EE'
+            );
+          }
+          var size = Number(settings.fontSize);
+          if (size >= 16 && size <= 24) {
+            document.documentElement.style.setProperty(
+              '--editor-font-size',
+              size + 'px'
+            );
+          }
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
