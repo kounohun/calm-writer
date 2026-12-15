@@ -1,6 +1,6 @@
 [package]
 name = "calm-writer"
-version = "1.0.0"
+version = "1.1.0"
 description = "여백 (Calm Writer) — 눈이 편안한 개인용 글쓰기 에디터"
 authors = ["Calm Writer"]
 edition = "2021"

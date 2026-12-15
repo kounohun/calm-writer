@@ -47,7 +47,7 @@
   --font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
     'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --editor-font-size: 19px;
-  --sidebar-width: 268px;
+  --sidebar-width: 276px;
   --topbar-height: 54px;
   --theme-transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
@@ -153,7 +153,7 @@ select {
 
 .sidebar-header {
   height: var(--topbar-height);
-  padding: 0 14px 0 18px;
+  padding: 0 12px 0 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -184,7 +184,7 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background-color: transparent;
@@ -207,13 +207,356 @@ select {
   outline-offset: 2px;
 }
 
+/* Sidebar Quick Search */
+.sidebar-search {
+  position: relative;
+  margin: 0 12px 10px;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.sidebar-search-icon {
+  position: absolute;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+  opacity: 0.78;
+}
+
+.sidebar-search-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 28px 0 30px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--bg);
+  color: var(--text-title);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.sidebar-search-input::placeholder {
+  color: var(--text-muted);
+  opacity: 0.8;
+}
+
+.sidebar-search-input:focus {
+  border-color: var(--accent);
+}
+
+/* Hide browser default search cancel icon so our quiet button is consistent */
+.sidebar-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.sidebar-search-clear {
+  position: absolute;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.sidebar-search-clear[hidden] {
+  display: none;
+}
+
+.sidebar-search-clear:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-title);
+}
+
+/* Sidebar Folder Vault */
+.folder-section {
+  padding: 0 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.folder-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.folder-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+}
+
+.btn-add-folder {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.btn-add-folder:hover {
+  background-color: var(--surface-hover);
+  color: var(--accent);
+}
+
+.folder-create-row,
+.folder-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 2px 4px;
+}
+
+.folder-create-row[hidden] {
+  display: none;
+}
+
+.folder-inline-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background-color: var(--bg);
+  color: var(--text-title);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.folder-inline-btn {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.folder-inline-btn:hover {
+  background-color: var(--surface-hover);
+  color: var(--text-title);
+}
+
+.folder-inline-btn.is-primary {
+  background-color: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.folder-inline-btn.is-primary:hover {
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
+.folder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 176px;
+  overflow-y: auto;
+}
+
+.folder-item {
+  position: relative;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  transition: background-color 0.15s ease;
+}
+
+.folder-item:hover {
+  background-color: var(--surface-hover);
+}
+
+.folder-item.is-active {
+  background-color: var(--surface-active);
+}
+
+.folder-item-btn {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-body);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folder-item.is-active .folder-item-btn {
+  color: var(--text-title);
+  font-weight: 600;
+}
+
+.folder-item:not(.is-virtual):hover .folder-item-btn,
+.folder-item:not(.is-virtual):focus-within .folder-item-btn {
+  padding-right: 48px;
+}
+
+.folder-item-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.folder-item.is-active .folder-item-icon {
+  color: var(--accent);
+}
+
+.folder-item-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-item-count {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  padding-left: 4px;
+}
+
+.folder-item-actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.folder-item:hover .folder-item-actions,
+.folder-item:focus-within .folder-item-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.folder-action-btn {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.folder-action-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.folder-action-btn:hover {
+  background-color: var(--surface-active);
+  color: var(--text-title);
+}
+
+.folder-action-btn.is-danger:hover {
+  background-color: var(--danger-soft);
+  color: var(--danger);
+}
+
+.folder-confirm {
+  width: 100%;
+  margin: 2px 0;
+}
+
+.sidebar-divider {
+  height: 1px;
+  background-color: var(--border);
+  margin: 0 12px 6px;
+  flex-shrink: 0;
+}
+
+/* Document List */
 .doc-list {
   flex: 1;
   overflow-y: auto;
-  padding: 4px 10px 18px;
+  padding: 2px 10px 14px;
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.doc-list-empty {
+  padding: 26px 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.doc-list-empty-text {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.doc-list-empty-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-title);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.doc-list-empty-btn:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .doc-item {
@@ -235,7 +578,7 @@ select {
   text-align: left;
   background: transparent;
   border: none;
-  padding: 11px 34px 11px 12px;
+  padding: 10px 56px 10px 12px;
   border-radius: 10px;
   cursor: pointer;
   display: flex;
@@ -252,12 +595,24 @@ select {
 .doc-item-title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
+.doc-item-pin-badge {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.doc-item-pin-badge svg {
+  width: 11px;
+  height: 11px;
+}
+
 .doc-item-title {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-title);
   white-space: nowrap;
@@ -280,7 +635,7 @@ select {
 }
 
 .doc-item-snippet {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -288,19 +643,45 @@ select {
   line-height: 1.4;
 }
 
-.doc-item-meta {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  opacity: 0.85;
+.doc-item-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-top: 2px;
+  min-width: 0;
 }
 
-.doc-item-delete {
+.doc-item-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.doc-item-folder-tag {
+  font-size: 10.5px;
+  color: var(--accent);
+  background-color: var(--accent-soft);
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 92px;
+}
+
+.doc-item-actions {
   position: absolute;
   top: 8px;
   right: 6px;
-  width: 26px;
-  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.doc-item-action-btn {
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
   border: none;
   background: transparent;
@@ -315,16 +696,69 @@ select {
   transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-.doc-item:hover .doc-item-delete,
-.doc-item:focus-within .doc-item-delete,
-.doc-item.is-active .doc-item-delete {
+.doc-item-pin svg {
+  width: 13px;
+  height: 13px;
+}
+
+.doc-item-pin.is-pinned {
+  opacity: 0.85;
+  color: var(--accent);
+}
+
+.doc-item:hover .doc-item-action-btn,
+.doc-item:focus-within .doc-item-action-btn,
+.doc-item.is-active .doc-item-action-btn {
   opacity: 0.72;
+}
+
+.doc-item-pin:hover {
+  opacity: 1 !important;
+  background-color: var(--accent-soft);
+  color: var(--accent);
 }
 
 .doc-item-delete:hover {
   opacity: 1 !important;
   background-color: var(--danger-soft);
   color: var(--danger);
+}
+
+/* Sidebar Footer (Vault ZIP Backup) */
+.sidebar-footer {
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.btn-vault-backup {
+  width: 100%;
+  height: 33px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-vault-backup svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.btn-vault-backup:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--accent);
+  color: var(--text-title);
 }
 
 /* Gentle inline delete confirmation */
@@ -503,6 +937,88 @@ select {
   opacity: 1;
 }
 
+/* Compact Top Bar 1-Tap Folder Badge */
+.topbar-folder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  max-width: 148px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.topbar-folder-pill svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.topbar-folder-pill .topbar-folder-chevron {
+  width: 11px;
+  height: 11px;
+  opacity: 0.7;
+}
+
+.topbar-folder-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-folder-pill.has-folder {
+  color: var(--accent);
+  border-color: transparent;
+  background-color: var(--accent-soft);
+}
+
+.topbar-folder-pill:hover,
+.topbar-folder-pill.is-active {
+  background-color: var(--surface-hover);
+  color: var(--text-title);
+  border-color: var(--border);
+}
+
+.popover-folder {
+  left: 0;
+  right: auto;
+  min-width: 182px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 6px;
+  gap: 2px;
+}
+
+.popover-folder-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.popover-action.is-selected {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.popover-action-muted {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.popover-divider {
+  height: 1px;
+  background-color: var(--border);
+  margin: 4px 2px;
+}
+
 /* Quiet Theme Mode Segmented Control */
 .theme-switcher {
   display: inline-flex;
@@ -577,7 +1093,7 @@ select {
 }
 
 .popover-export {
-  min-width: 196px;
+  min-width: 204px;
   padding: 6px;
   gap: 2px;
 }
@@ -839,6 +1355,10 @@ select {
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
   z-index: 60;
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .toast.is-visible {
@@ -875,7 +1395,7 @@ select {
     top: 0;
     left: 0;
     bottom: 0;
-    width: min(82vw, 300px);
+    width: min(82vw, 304px);
     min-width: 0;
     box-shadow: var(--shadow-popover);
     transform: translateX(0);
@@ -883,7 +1403,7 @@ select {
   }
 
   .app-shell.sidebar-collapsed .sidebar {
-    width: min(82vw, 300px);
+    width: min(82vw, 304px);
     min-width: 0;
     transform: translateX(-105%);
     opacity: 1;
@@ -896,12 +1416,25 @@ select {
     opacity: 1;
   }
 
-  .doc-item-delete {
+  .doc-item-action-btn {
     opacity: 0.65;
+  }
+
+  .folder-item:not(.is-virtual) .folder-item-btn {
+    padding-right: 48px;
+  }
+
+  .folder-item-actions {
+    opacity: 0.72;
+    pointer-events: auto;
   }
 
   .topbar {
     padding: 0 12px;
+  }
+
+  .topbar-folder-pill {
+    max-width: 112px;
   }
 
   .editor-scroll {
@@ -916,6 +1449,19 @@ select {
 @media (max-width: 600px) {
   .topbar-btn-label {
     display: none;
+  }
+
+  .save-status {
+    padding: 4px 4px;
+  }
+
+  #save-status-text {
+    display: none;
+  }
+
+  .topbar-folder-pill {
+    max-width: 96px;
+    padding: 0 7px;
   }
 
   .theme-option {

@@ -2,16 +2,28 @@ import {
   DEFAULT_SETTINGS,
   type AppSettings,
   type DocumentItem,
+  type FolderFilter,
+  type FolderItem,
   type ThemeMode,
 } from '../types';
 import { createDocumentId } from '../utils/text';
 import { clampFontSize, clampHour } from '../utils/theme';
+import {
+  normalizeDocument,
+  normalizeFolder,
+  sortDocuments,
+  sortFolders,
+} from '../utils/vault';
+
+export { sortDocuments, sortFolders };
 
 const DB_NAME = 'calm-writer-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const DOCS_STORE = 'documents';
+const FOLDERS_STORE = 'folders';
 const SETTINGS_KEY = 'calm-writer:settings:v1';
 const DOCS_FALLBACK_KEY = 'calm-writer:docs:v1';
+const FOLDERS_FALLBACK_KEY = 'calm-writer:folders:v1';
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
@@ -31,6 +43,9 @@ function openDatabase(): Promise<IDBDatabase | null> {
         if (!db.objectStoreNames.contains(DOCS_STORE)) {
           db.createObjectStore(DOCS_STORE, { keyPath: 'id' });
         }
+        if (!db.objectStoreNames.contains(FOLDERS_STORE)) {
+          db.createObjectStore(FOLDERS_STORE, { keyPath: 'id' });
+        }
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => resolve(null);
@@ -47,7 +62,7 @@ function readFallbackDocs(): DocumentItem[] {
     const raw = localStorage.getItem(DOCS_FALLBACK_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.map((d) => normalizeDocument(d as DocumentItem)) : [];
   } catch {
     return [];
   }
@@ -56,6 +71,25 @@ function readFallbackDocs(): DocumentItem[] {
 function writeFallbackDocs(docs: DocumentItem[]): void {
   try {
     localStorage.setItem(DOCS_FALLBACK_KEY, JSON.stringify(docs));
+  } catch {
+    // Ignore quota errors in private browsing fallback
+  }
+}
+
+function readFallbackFolders(): FolderItem[] {
+  try {
+    const raw = localStorage.getItem(FOLDERS_FALLBACK_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.map((f) => normalizeFolder(f as FolderItem)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeFallbackFolders(folders: FolderItem[]): void {
+  try {
+    localStorage.setItem(FOLDERS_FALLBACK_KEY, JSON.stringify(folders));
   } catch {
     // Ignore quota errors in private browsing fallback
   }
@@ -71,6 +105,11 @@ export function loadSettings(): AppSettings {
         ? parsed.themeMode
         : DEFAULT_SETTINGS.themeMode;
 
+    const activeFolderId: FolderFilter =
+      typeof parsed.activeFolderId === 'string' && parsed.activeFolderId.trim()
+        ? parsed.activeFolderId
+        : DEFAULT_SETTINGS.activeFolderId;
+
     return {
       themeMode: mode,
       dayStartHour: clampHour(Number(parsed.dayStartHour), DEFAULT_SETTINGS.dayStartHour),
@@ -78,6 +117,7 @@ export function loadSettings(): AppSettings {
       fontSize: clampFontSize(Number(parsed.fontSize ?? DEFAULT_SETTINGS.fontSize)),
       sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
       lastActiveDocId: typeof parsed.lastActiveDocId === 'string' ? parsed.lastActiveDocId : null,
+      activeFolderId,
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -105,17 +145,20 @@ export function createStarterDocument(): DocumentItem {
       '',
       '• 새 글 만들기: Ctrl/Cmd + N',
       '• 목록 숨기기(집중 모드): Ctrl/Cmd + \\',
-      '• 파일로 저장 및 내보내기: 상단 내보내기 버튼 또는 Ctrl/Cmd + S',
+      '• 폴더 정리·검색·상단 고정: 왼쪽 내 저장소에서 간편하게 관리',
+      '• 파일 저장 및 전체 ZIP 백업: 상단 내보내기 또는 사이드바 하단 백업 버튼',
       '',
       '이 글은 자유롭게 지우거나 바로 덮어써도 좋습니다.',
     ].join('\n'),
     createdAt: now,
     updatedAt: now,
     fileFormat: 'txt',
+    folderId: null,
+    pinned: false,
   };
 }
 
-export function createBlankDocument(): DocumentItem {
+export function createBlankDocument(folderId: string | null = null): DocumentItem {
   const now = Date.now();
   return {
     id: createDocumentId(),
@@ -124,6 +167,8 @@ export function createBlankDocument(): DocumentItem {
     createdAt: now,
     updatedAt: now,
     fileFormat: 'txt',
+    folderId,
+    pinned: false,
   };
 }
 
@@ -139,7 +184,9 @@ export async function loadAllDocuments(): Promise<DocumentItem[]> {
       const store = tx.objectStore(DOCS_STORE);
       const req = store.getAll();
       req.onsuccess = () => {
-        const result = Array.isArray(req.result) ? (req.result as DocumentItem[]) : [];
+        const result = Array.isArray(req.result)
+          ? (req.result as DocumentItem[]).map((doc) => normalizeDocument(doc))
+          : [];
         if (result.length === 0) {
           const fallback = readFallbackDocs();
           resolve(sortDocuments(fallback));
@@ -155,6 +202,7 @@ export async function loadAllDocuments(): Promise<DocumentItem[]> {
 }
 
 export async function persistDocument(doc: DocumentItem, allDocs?: DocumentItem[]): Promise<void> {
+  const normalized = normalizeDocument(doc);
   // Always mirror compact backup in localStorage when small enough, for instant resilience
   if (allDocs) {
     writeFallbackDocs(allDocs);
@@ -164,9 +212,9 @@ export async function persistDocument(doc: DocumentItem, allDocs?: DocumentItem[
   if (!db) {
     if (!allDocs) {
       const existing = readFallbackDocs();
-      const idx = existing.findIndex((item) => item.id === doc.id);
-      if (idx >= 0) existing[idx] = doc;
-      else existing.unshift(doc);
+      const idx = existing.findIndex((item) => item.id === normalized.id);
+      if (idx >= 0) existing[idx] = normalized;
+      else existing.unshift(normalized);
       writeFallbackDocs(existing);
     }
     return;
@@ -175,9 +223,31 @@ export async function persistDocument(doc: DocumentItem, allDocs?: DocumentItem[
   return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction(DOCS_STORE, 'readwrite');
-      tx.objectStore(DOCS_STORE).put(doc);
+      tx.objectStore(DOCS_STORE).put(normalized);
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('Failed to save document'));
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+export async function persistAllDocuments(docs: DocumentItem[]): Promise<void> {
+  const normalized = docs.map((doc) => normalizeDocument(doc));
+  writeFallbackDocs(normalized);
+
+  const db = await openDatabase();
+  if (!db) return;
+
+  return new Promise((resolve, reject) => {
+    try {
+      const tx = db.transaction(DOCS_STORE, 'readwrite');
+      const store = tx.objectStore(DOCS_STORE);
+      for (const doc of normalized) {
+        store.put(doc);
+      }
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to save documents'));
     } catch (error) {
       reject(error);
     }
@@ -209,6 +279,89 @@ export async function removeDocument(id: string, remainingDocs?: DocumentItem[])
   });
 }
 
-export function sortDocuments(docs: DocumentItem[]): DocumentItem[] {
-  return [...docs].sort((a, b) => b.updatedAt - a.updatedAt);
+export async function loadAllFolders(): Promise<FolderItem[]> {
+  const db = await openDatabase();
+  if (!db) {
+    return sortFolders(readFallbackFolders());
+  }
+
+  return new Promise((resolve) => {
+    try {
+      if (!db.objectStoreNames.contains(FOLDERS_STORE)) {
+        resolve(sortFolders(readFallbackFolders()));
+        return;
+      }
+      const tx = db.transaction(FOLDERS_STORE, 'readonly');
+      const store = tx.objectStore(FOLDERS_STORE);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const result = Array.isArray(req.result)
+          ? (req.result as FolderItem[]).map((f) => normalizeFolder(f))
+          : [];
+        if (result.length === 0) {
+          resolve(sortFolders(readFallbackFolders()));
+          return;
+        }
+        resolve(sortFolders(result));
+      };
+      req.onerror = () => resolve(sortFolders(readFallbackFolders()));
+    } catch {
+      resolve(sortFolders(readFallbackFolders()));
+    }
+  });
+}
+
+export async function persistFolder(folder: FolderItem, allFolders?: FolderItem[]): Promise<void> {
+  const normalized = normalizeFolder(folder);
+  if (allFolders) {
+    writeFallbackFolders(allFolders);
+  }
+
+  const db = await openDatabase();
+  if (!db || !db.objectStoreNames.contains(FOLDERS_STORE)) {
+    if (!allFolders) {
+      const existing = readFallbackFolders();
+      const idx = existing.findIndex((item) => item.id === normalized.id);
+      if (idx >= 0) existing[idx] = normalized;
+      else existing.push(normalized);
+      writeFallbackFolders(existing);
+    }
+    return;
+  }
+
+  return new Promise((resolve, reject) => {
+    try {
+      const tx = db.transaction(FOLDERS_STORE, 'readwrite');
+      tx.objectStore(FOLDERS_STORE).put(normalized);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to save folder'));
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+export async function removeFolder(id: string, remainingFolders?: FolderItem[]): Promise<void> {
+  if (remainingFolders) {
+    writeFallbackFolders(remainingFolders);
+  }
+
+  const db = await openDatabase();
+  if (!db || !db.objectStoreNames.contains(FOLDERS_STORE)) {
+    if (!remainingFolders) {
+      writeFallbackFolders(readFallbackFolders().filter((f) => f.id !== id));
+    }
+    return;
+  }
+
+  return new Promise((resolve, reject) => {
+    try {
+      const tx = db.transaction(FOLDERS_STORE, 'readwrite');
+      tx.objectStore(FOLDERS_STORE).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Failed to delete folder'));
+    } catch (error) {
+      reject(error);
+    }
+  });
 }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calm-writer-v1';
+const CACHE_NAME = 'calm-writer-v2';
 const APP_SHELL = [
   './',
   './index.html',

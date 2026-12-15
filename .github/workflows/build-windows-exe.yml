@@ -68,12 +68,29 @@ jobs:
           path: release-artifacts/*.exe
           if-no-files-found: error
 
-      - name: Publish executables to GitHub Release v0.1.0
+      - name: Publish executables to GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $tag = "v0.1.0"
+          $pkg = Get-Content -Path "package.json" -Raw | ConvertFrom-Json
+          $version = $pkg.version
+          $tag = "v$version"
+
+          $notes = @(
+            "눈이 편안한 개인용 글쓰기 에디터 **여백 (Calm Writer) $tag** Windows 실행 파일입니다.",
+            "",
+            "### 주요 업데이트 ($tag)",
+            "- **내 저장소 폴더 관리**: 폴더 생성·이름 변경·안전 삭제(문서 유지), 상단 1탭 폴더 이동",
+            "- **실시간 검색 및 상단 고정**: 제목·본문 즉시 검색, 중요 문서 상단 고정",
+            "- **전체 ZIP 백업**: 폴더 구조 그대로 UTF-8 한글 파일명 유지 백업",
+            "- **iPadOS 네이티브 저장 개선**: Web Share API('파일에 저장') 지원",
+            "",
+            "### 다운로드 안내",
+            "- **설치 버전**: Calm.Writer_${version}_x64-setup.exe (NSIS Installer)",
+            "- **포터블 버전**: calm-writer.exe (별도 설치 없이 바로 실행)"
+          ) -join "`n"
+
           $exists = $true
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) {
@@ -82,11 +99,20 @@ jobs:
 
           if (-not $exists) {
             gh release create $tag `
-              --title "여백 (Calm Writer) v0.1.0" `
-              --notes "눈이 편안한 개인용 글쓰기 에디터 여백(Calm Writer) Windows 실행 파일입니다.`n`n- **설치 버전**: *-setup.exe (NSIS Installer)`n- **포터블 버전**: calm-writer.exe (별도 설치 없이 바로 실행)" `
+              --title "여백 (Calm Writer) $tag" `
+              --notes $notes `
+              --latest `
               --target main
             if ($LASTEXITCODE -ne 0) {
               throw "Failed to create GitHub Release $tag"
+            }
+          } else {
+            gh release edit $tag `
+              --title "여백 (Calm Writer) $tag" `
+              --notes $notes `
+              --latest
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to update GitHub Release $tag"
             }
           }
 
